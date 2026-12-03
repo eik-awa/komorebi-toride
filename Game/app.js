@@ -2457,6 +2457,7 @@ function finishStory(won) {
   const score = won ? SC.storyStars(st, SM.maxHearts(st)) : 0;
   const result = won ? SC.clearStage(progress, stage.id, score) : null;
   persist();
+  try { window.nativeApp?.track(won ? 'stage_clear' : 'stage_fail', { stage: stage.id, stars: score || 0, wave: st.wave, revived: st.revived ? 1 : 0 }); } catch (_) { /* 計測できなくても遊べる */ }
   storyResult(stage, won, result, score, { wave: st.wave, revived: !!st.revived });
 }
 function storyResult(stage, won, result, score, outcome) {

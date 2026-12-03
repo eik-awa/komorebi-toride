@@ -28,7 +28,7 @@ const ShiroMenus = (() => {
     function on(id, event, handler) { root.querySelector('#' + id)?.addEventListener(event, handler); }
     function crownChip() { return `<span class="crownChip">${stat('crown', progress.crowns, '王冠')}</span>`; }
     function frame(title, inner, back = 'home', footer = '') {
-      const backLabel = back === 'story' ? '一覧' : back === 'stage' ? '挑戦' : 'タイトル';
+      const backLabel = back === 'story' ? '一覧' : back === 'stage' ? '挑戦' : back === 'settings' ? '設定' : 'タイトル';
       root.innerHTML = `<div class="menuFrame"><header class="metaHead"><button class="action quiet menuBack" id="menuHome" aria-label="${backLabel}に戻る">${icon.back}${backLabel}</button><h1>${title}</h1>${crownChip()}</header>
         <div class="metaBody">${inner}</div>${footer ? `<footer class="metaFoot">${footer}</footer>` : ''}</div>`;
       on('menuHome', 'click', () => api.show(back === 'stage' ? 'stage' : back, back === 'stage' ? frame.stageId : undefined));
@@ -266,6 +266,11 @@ const ShiroMenus = (() => {
         <label><span>振動</span><input id="settingHaptics" type="checkbox" ${settings.haptics !== false ? 'checked' : ''}></label>
         <label><span>${icon.speed} 戦いの速さ</span><select id="settingSpeed"><option value="1">1倍</option><option value="2" ${save.speed === 2 ? 'selected' : ''}>2倍</option></select></label>
       </div><div class="metaActions"><button class="action quiet" id="settingsGuide">${icon.book} 遊び方・図鑑</button><button class="action quiet" id="settingsStory">${icon.scroll} 序章を読む</button></div>
+      <section class="metaSheet settingList privacyLinks"><h2>このアプリについて</h2>
+        ${window.nativeApp?.consentApplicable ? '<button class="action quiet" id="privacySettings">プライバシーの設定</button>' : ''}
+        <button class="action quiet" id="privacyPolicy">プライバシーポリシー</button>
+        <button class="action quiet" id="licenses">ライセンス</button>
+      </section>
       <section class="metaSheet debugSettings"><h2>データ</h2>
         <button class="action quiet" id="resetGame">はじめからやり直す</button>
       </section>`);
@@ -277,6 +282,18 @@ const ShiroMenus = (() => {
       on('settingsGuide', 'click', api.guide);
       on('settingsStory', 'click', api.prologue);
       on('resetGame', 'click', event => api.requestReset(event.currentTarget));
+      on('privacySettings', 'click', () => window.nativeApp?.privacy());
+      on('privacyPolicy', 'click', () => {
+        const url = 'https://eik-awa.github.io/privacy_policy/';
+        if (window.nativeApp) window.nativeApp.openURL(url); else window.open(url, '_blank', 'noopener');
+      });
+      on('licenses', 'click', licensePage);
+    }
+    // ---------- ライセンス(同梱のフォント) ----------
+    function licensePage() {
+      frame('ライセンス', `<div class="metaSheet"><p>DotGothic16(SIL Open Font License 1.1)</p><pre class="licenseText">読み込み中…</pre></div>`, 'settings');
+      fetch('fonts/OFL.txt').then(r => r.text()).then(t => { const el = root.querySelector('.licenseText'); if (el) el.textContent = t; })
+        .catch(() => { const el = root.querySelector('.licenseText'); if (el) el.textContent = '読み込めませんでした'; });
     }
     return { render(page, selected) {
       if (page === 'story') storyPage();

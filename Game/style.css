@@ -933,3 +933,7 @@ button.worldCard { padding: 5px 6px 7px; text-align: left; }
 .offlineCard .action { width: 100%; }
 .offlineCard > small { color: var(--muted); min-height: 1em; }
 .giftCard > .ui-icon { width: 48px; height: 48px; flex: none; }
+
+/* ライセンスの全文 */
+.licenseText { white-space: pre-wrap; font: 11px/1.5 ui-monospace, monospace; max-height: 60vh; overflow: auto; margin: 8px 0 0; }
+.privacyLinks .action { width: 100%; margin-top: 6px; }

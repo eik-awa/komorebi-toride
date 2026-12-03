@@ -8,7 +8,7 @@
 //    - window.adBreak(type: 'reward')  … リワード広告(LevelPlay)。広告を設定したときだけ用意する
 //    - navigator.vibrate               … 触覚(iOS の WebView には無いので、ネイティブで鳴らす)
 //    - AudioContext                    … 広告や電話のあとに、止まった音を起こし直せるように覚えておく
-//    - window.nativeApp                … openURL / requestReview / privacy / track(ゲーム側から任意で使う)
+//    - window.nativeApp                … openURL / requestReview / privacy / track / interstitial(ゲーム側から任意で使う)
 //
 
 import SwiftUI
@@ -50,6 +50,7 @@ struct GameWebView: UIViewRepresentable {
         let proxy = WeakScriptMessageProxy(target: context.coordinator)
         var names = ["openURL", "requestReview", "privacy", "track", "haptic"]
         if Self.rewardAvailable { names.append("rewardAd") }
+        if InterstitialAdController.isConfigured || DebugDeviceConfig.isDebugDevice { names.append("interstitial") }
         for name in names { config.userContentController.add(proxy, name: name) }
 
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -83,7 +84,17 @@ struct GameWebView: UIViewRepresentable {
             requestReview: function () { post('requestReview'); },
             privacy: function () { post('privacy', { action: 'manageConsent' }); },
             track: function (event, params) { post('track', { event: String(event), params: params || {} }); },
-            consentApplicable: false
+            consentApplicable: false,
+            // 区切りの広告。cb(出せたか)。設定が無い・出せないときはすぐ false で返す(待たせない)
+            interstitial: function (cb) {
+              if (!H.interstitial) { if (cb) setTimeout(function () { cb(false); }, 0); return; }
+              window.__onInterstitialDone__ = function (shown) {
+                window.__onInterstitialDone__ = null;
+                if (window.__resumeAudio__) window.__resumeAudio__();
+                if (cb) cb(!!shown);
+              };
+              post('interstitial');
+            }
           };
           window.__setConsentApplicable__ = function (v) {
             window.nativeApp.consentApplicable = !!v;
@@ -256,6 +267,15 @@ struct GameWebView: UIViewRepresentable {
                         let js = "window.__onRewardAdResult__ && window.__onRewardAdResult__('\(context)', '\(result.rawValue)')"
                         webView?.evaluateJavaScript(js, completionHandler: nil)
                         self.wakeWebAudio()
+                    }
+                }
+            case "interstitial":
+                let webView = message.webView
+                DispatchQueue.main.async {
+                    InterstitialAdController.shared.show { shown in
+                        AppAnalytics.log("interstitial_result", parameters: ["shown": shown ? "1" : "0"])
+                        webView?.evaluateJavaScript("window.__onInterstitialDone__ && window.__onInterstitialDone__(\(shown))", completionHandler: nil)
+                        if shown { self.wakeWebAudio() }
                     }
                 }
             case "haptic":
