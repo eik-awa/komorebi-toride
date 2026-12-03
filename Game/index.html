@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#22253b">
+<meta name="description" content="おうち王子を守る放置籠城タワーディフェンス。">
+<title>こもれび砦</title>
+<link rel="preload" href="fonts/DotGothic16-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css?v=40">
+</head>
+<body>
+<main id="app" data-screen="home">
+  <div id="pages"></div>
+  <!-- 戦闘: 上は見るだけの帯。押すものは下の台にまとめる -->
+  <header class="top" aria-label="戦況">
+    <button class="rbtn square" id="bPause" aria-label="一時停止とメニュー" title="一時停止とメニュー"><span data-icon="pause" aria-hidden="true"></span></button>
+    <div class="wave" id="wv" aria-label="第1波"><span data-icon="flag" aria-hidden="true"></span><b id="waveNum">1</b></div>
+    <div class="hearts" aria-label="城の体力" role="group"><span id="heartIc" data-icon="heart" aria-hidden="true"></span><div class="hp" aria-hidden="true"><i id="hpFill"></i></div><b id="hpTxt">20/20</b></div>
+    <div class="coins" role="group" aria-label="コイン" title="コイン"><span id="coinIc" data-icon="coin" aria-hidden="true"></span><b id="coins">0</b></div>
+  </header>
+  <nav class="kingdoms" id="kingdoms" aria-label="王国を切り替える"></nav>
+  <div id="stage"><canvas id="cv" tabindex="0" aria-label="城と配置マスの盤面"></canvas>
+    <button id="quest" class="questRibbon" aria-label="お題" hidden></button>
+    <div id="banner" role="status"></div>
+    <aside id="enemyIntel" aria-label="選んだ敵のようす" hidden></aside>
+  </div>
+  <!-- 教える吹き出し: 盤面と下の台のあいだ(盤面も城も隠さない) -->
+  <div id="coach" role="status" hidden><img id="coachFace" src="stage-art/cast/ruu-listen.webp" alt=""><p id="coachLine"></p></div>
+  <section class="controls" aria-label="部隊と操作">
+    <div class="pal" id="pal" aria-label="置く兵"></div>
+    <div class="command" id="waveCommand">
+      <button class="action quiet castleBtn" id="castleUp" aria-label="城の管理"><span data-icon="castle" aria-hidden="true"></span><span id="castleLabel">城</span></button>
+      <small id="waveStatus"></small>
+      <button class="action quiet square" id="bSpeed" aria-label="ゲーム速度"></button>
+      <button class="action callBtn" id="bCall">戦闘開始</button>
+    </div>
+    <div class="command" id="placement" hidden>
+      <button class="action quiet" id="bCancel" aria-label="置くのをやめる"><span data-icon="close" aria-hidden="true"></span>やめる</button>
+      <div class="placeInfo" role="status"><b id="placementTitle"></b><small id="placementHint"></small></div>
+      <button class="action callBtn" id="bPlace" aria-label="置く"><span data-icon="check" aria-hidden="true"></span>おく</button>
+    </div>
+    <div class="command" id="bub"></div>
+  </section>
+  <canvas id="hand" width="92" height="92" aria-hidden="true"></canvas>
+  <div id="ov"><div class="card" id="ovc" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></div></div>
+</main>
+<script src="game.js?v=1300"></script>
+<script src="art.js?v=1300"></script>
+<script src="campaign.js?v=30"></script>
+<script src="menus.js?v=40"></script>
+<script src="app.js?v=1300"></script>
+</body>
+</html>
