@@ -57,7 +57,19 @@ let castles = [];
 const W = { coins: P.startCoins, castles, rewardActive: save.rewardSeconds > 0 };
 let view = 0;
 let activeStage = null, storyFormation = null, storyBoost = false;
+// 計測(アプリのときだけ届く)。週報の集計はイベントの名前ごとなので、判断に使う区切りは名前に入れる。
+function track(event, params) { try { window.nativeApp?.track(event, params || {}); } catch (_) { /* 計測できなくても遊べる */ } }
+function trackOnce(event, params) { save.sent = save.sent || {}; if (save.sent[event]) return; save.sent[event] = 1; track(event, params); }
+const STAGE_KEY = (stage) => 's' + String(STAGES.indexOf(stage) + 1).padStart(2, '0');
+const WAVE_MARKS = [5, 10, 20, 30, 50, 75, 100];
+function trackMilestones() {
+  if (save.tut > 0) trackOnce('tut_' + save.tut);
+  if (mode !== 'endless') return;
+  const best = bestAll();
+  for (const w of WAVE_MARKS) if (best >= w) trackOnce('endless_w' + w);
+}
 function persist(last = Date.now()) {
+  trackMilestones();
   try {
     if (mode === 'endless') {
       Object.assign(save.endless, { coins: W.coins, castles: castles.map(st => st ? SM.pack(st) : null), view });
@@ -1431,6 +1443,9 @@ function renderDemo() {
   }
 }
 function rewardMetric(placement, event, detail = {}) {
+  // 動画を出せた回数と、最後まで見てご褒美を渡した回数(置き場所ごと)
+  if (event === 'available') track('rwd_offer_' + placement);
+  if (event === 'granted') track('rwd_get_' + placement);
   // 公開先の計測コードはこのイベントを購読できる。
   window.dispatchEvent(new CustomEvent('komorebi:reward-ad', { detail: { event, placement, ...detail } }));
 }
@@ -2394,6 +2409,7 @@ function startStory(id, formation, options = {}) {
   switchSession('story', sets, coins, stage.map);
   enterField();
   persist();
+  track('stage_start', { stage: stage.id, resumed: run ? 1 : 0 });
 }
 function startEndless(fresh = false) {
   if (screen === 'battle') persist();
@@ -2457,7 +2473,10 @@ function finishStory(won) {
   const score = won ? SC.storyStars(st, SM.maxHearts(st)) : 0;
   const result = won ? SC.clearStage(progress, stage.id, score) : null;
   persist();
-  try { window.nativeApp?.track(won ? 'stage_clear' : 'stage_fail', { stage: stage.id, stars: score || 0, wave: st.wave, revived: st.revived ? 1 : 0 }); } catch (_) { /* 計測できなくても遊べる */ }
+  track(won ? 'stage_clear' : 'stage_fail', { stage: stage.id, stars: score || 0, wave: st.wave, revived: st.revived ? 1 : 0 });
+  // 面ごとの関門: はじめて勝った人数と、はじめて負けた人数
+  if (result?.first) track('first_clear_' + STAGE_KEY(stage), { stars: score || 0 });
+  if (!won) trackOnce('first_fail_' + STAGE_KEY(stage));
   storyResult(stage, won, result, score, { wave: st.wave, revived: !!st.revived });
 }
 function storyResult(stage, won, result, score, outcome) {
